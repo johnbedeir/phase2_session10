@@ -19,16 +19,26 @@ jobs:
     runs-on: [self-hosted, linux, x64, session10]
 
     steps:
+      - name: Clean previous workspace
+        run: |
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            alpine:3.21 \
+            sh -c 'find /workspace -mindepth 1 -maxdepth 1 -exec rm -rf {} +'
+
       - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Run unit tests
         run: |
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp \
+            --env PYTHONDONTWRITEBYTECODE=1 \
             --volume "$GITHUB_WORKSPACE:/app" \
             --workdir /app \
             python:3.13-slim \
-            sh -c "pip install --requirement requirements-dev.txt && python -m pytest --verbose"
+            sh -c "pip install --target /tmp/python-packages --requirement requirements-dev.txt && PYTHONPATH=/tmp/python-packages python -m pytest --verbose -p no:cacheprovider"
 
   publish:
     name: Build and push image to ECR

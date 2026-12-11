@@ -14,12 +14,12 @@ output "ecr_repository_url" {
 }
 
 output "ec2_instance_id" {
-  description = "ID of the EC2 application instance."
+  description = "Value for the GitHub EC2_INSTANCE_ID variable."
   value       = module.ec2.instance_id
 }
 
 output "ec2_public_ip" {
-  description = "Value for the GitHub EC2_HOST variable."
+  description = "Public IP address used to open the application."
   value       = module.ec2.public_ip
 }
 

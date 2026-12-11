@@ -1,9 +1,6 @@
-name: Application CI
+name: SSH Deployment CI
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -16,38 +13,42 @@ env:
 jobs:
   test:
     name: Test application
-    runs-on: [self-hosted, linux, x64, session10]
+    if: github.ref == 'refs/heads/ssh-deployment'
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Clean previous workspace
-        run: |
-          docker run --rm \
-            --volume "$GITHUB_WORKSPACE:/workspace" \
-            alpine:3.21 \
-            sh -c 'find /workspace -mindepth 1 -maxdepth 1 -exec rm -rf {} +'
-
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install --requirement requirements-dev.txt
+
       - name: Run unit tests
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            --env HOME=/tmp \
-            --env PYTHONDONTWRITEBYTECODE=1 \
-            --volume "$GITHUB_WORKSPACE:/app" \
-            --workdir /app \
-            python:3.13-slim \
-            sh -c "pip install --target /tmp/python-packages --requirement requirements-dev.txt && PYTHONPATH=/tmp/python-packages python -m pytest --verbose -p no:cacheprovider"
+        run: python -m pytest --verbose
 
   publish:
     name: Build and push image to ECR
     needs: test
-    runs-on: [self-hosted, linux, x64, session10]
+    if: github.ref == 'refs/heads/ssh-deployment'
+    runs-on: ubuntu-latest
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Log in to Amazon ECR
         id: login-ecr
@@ -69,3 +70,12 @@ jobs:
             ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
           build-args: |
             APP_VERSION=sha-${{ github.sha }}
+
+  deploy:
+    name: Run SSH deployment
+    needs: publish
+    if: github.ref == 'refs/heads/ssh-deployment'
+    uses: ./.github/workflows/cd.yml
+    with:
+      deploy_sha: ${{ github.sha }}
+    secrets: inherit

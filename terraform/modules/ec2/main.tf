@@ -31,14 +31,6 @@ resource "aws_security_group" "this" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    description = "SSH deployment traffic"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.ssh_allowed_cidr]
-  }
-
   egress {
     description = "Allow outbound traffic"
     from_port   = 0
@@ -94,14 +86,14 @@ resource "aws_iam_role_policy" "ecr" {
   })
 }
 
+resource "aws_iam_role_policy_attachment" "ssm" {
+  role       = aws_iam_role.this.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
 resource "aws_iam_instance_profile" "this" {
   name = "${var.project_name}-ec2-profile"
   role = aws_iam_role.this.name
-}
-
-resource "aws_key_pair" "this" {
-  key_name   = "${var.project_name}-deployment"
-  public_key = var.ssh_public_key
 }
 
 resource "aws_instance" "this" {
@@ -111,7 +103,6 @@ resource "aws_instance" "this" {
   vpc_security_group_ids      = [aws_security_group.this.id]
   associate_public_ip_address = true
   iam_instance_profile        = aws_iam_instance_profile.this.name
-  key_name                    = aws_key_pair.this.key_name
   user_data                   = var.user_data
   user_data_replace_on_change = true
 

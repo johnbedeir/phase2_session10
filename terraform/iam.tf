@@ -1,6 +1,6 @@
 resource "aws_iam_policy" "github_actions" {
   name        = "${var.project_name}-github-actions"
-  description = "Allow GitHub Actions to push the application image to ECR"
+  description = "Allow GitHub Actions to push to ECR and deploy through SSM"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -13,8 +13,8 @@ resource "aws_iam_policy" "github_actions" {
       {
         Effect = "Allow"
         Action = [
-          "ecr:BatchGetImage",
           "ecr:BatchCheckLayerAvailability",
+          "ecr:BatchGetImage",
           "ecr:CompleteLayerUpload",
           "ecr:GetDownloadUrlForLayer",
           "ecr:InitiateLayerUpload",
@@ -22,13 +22,22 @@ resource "aws_iam_policy" "github_actions" {
           "ecr:UploadLayerPart"
         ]
         Resource = module.ecr.repository_arn
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ssm:GetCommandInvocation",
+          "ssm:SendCommand"
+        ]
+        Resource = "*"
       }
     ]
   })
 }
 
 resource "aws_iam_user" "github_actions" {
-  name = "${var.project_name}-github-actions"
+  name          = "${var.project_name}-github-actions"
+  force_destroy = true
 }
 
 resource "aws_iam_user_policy_attachment" "github_actions" {

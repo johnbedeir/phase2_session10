@@ -2,21 +2,12 @@ data "aws_vpc" "default" {
   default = true
 }
 
-data "aws_subnets" "default" {
-  filter {
-    name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
-  }
-}
-
 data "aws_availability_zones" "available" {
   state = "available"
 }
 
-# Some accounts have a default VPC whose default subnets were deleted.
-# Create one subnet only when the default VPC contains no existing subnets.
 resource "aws_subnet" "fallback" {
-  count = length(data.aws_subnets.default.ids) == 0 ? 1 : 0
+  count = 1
 
   vpc_id                  = data.aws_vpc.default.id
   availability_zone       = data.aws_availability_zones.available.names[0]
@@ -26,13 +17,6 @@ resource "aws_subnet" "fallback" {
   tags = {
     Name = "${var.project_name}-public"
   }
-}
-
-locals {
-  subnet_id = concat(
-    sort(data.aws_subnets.default.ids),
-    aws_subnet.fallback[*].id
-  )[0]
 }
 
 module "ecr" {
@@ -47,7 +31,7 @@ module "ec2" {
   project_name       = var.project_name
   instance_type      = var.instance_type
   vpc_id             = data.aws_vpc.default.id
-  subnet_id          = local.subnet_id
+  subnet_id          = aws_subnet.fallback[0].id
   ecr_repository_arn = module.ecr.repository_arn
   user_data = templatefile("${path.module}/user_data.sh", {
     github_repository_url = var.github_repository_url

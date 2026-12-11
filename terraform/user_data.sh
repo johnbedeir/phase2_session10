@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euxo pipefail
 
-dnf install --assumeyes docker gzip jq tar
+dnf install --assumeyes docker gzip jq krb5-libs libicu openssl-libs tar zlib
 systemctl enable --now docker
 
 useradd --create-home github-runner
@@ -16,7 +16,6 @@ cd /home/github-runner
 curl --fail --location --output actions-runner.tar.gz \
   "https://github.com/actions/runner/releases/download/v$${RUNNER_VERSION}/actions-runner-linux-x64-$${RUNNER_VERSION}.tar.gz"
 tar --extract --gzip --file actions-runner.tar.gz
-./bin/installdependencies.sh
 chown --recursive github-runner:github-runner /home/github-runner
 
 sudo --user github-runner ./config.sh \

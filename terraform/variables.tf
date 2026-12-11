@@ -16,13 +16,13 @@ variable "instance_type" {
   default     = "t3.micro"
 }
 
-variable "github_repository_url" {
-  description = "URL of the GitHub repository that owns the self-hosted runner."
+variable "ssh_public_key" {
+  description = "Public SSH key installed on the EC2 instance."
   type        = string
 }
 
-variable "github_runner_token" {
-  description = "Short-lived GitHub self-hosted runner registration token."
+variable "ssh_allowed_cidr" {
+  description = "IPv4 CIDR allowed to connect to EC2 over SSH."
   type        = string
-  sensitive   = true
+  default     = "0.0.0.0/0"
 }

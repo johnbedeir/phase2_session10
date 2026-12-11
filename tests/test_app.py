@@ -11,7 +11,7 @@ def test_index_returns_message_and_version(monkeypatch):
 
     assert response.status_code == 200
     assert response.get_json() == {
-        "message": "Hello from Session 10! This application was deployed to EC2 using SSH.",
+        "message": "Hello from Session 10! This application was deployed to EC2 using SSM.",
         "version": "test-version",
     }
 

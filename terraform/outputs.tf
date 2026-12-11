@@ -18,8 +18,18 @@ output "ec2_instance_id" {
   value       = module.ec2.instance_id
 }
 
+output "ec2_public_ip" {
+  description = "Value for the GitHub EC2_HOST variable."
+  value       = module.ec2.public_ip
+}
+
 output "application_url" {
   description = "Public URL of the application after its first deployment."
   value       = "http://${module.ec2.public_ip}"
+}
+
+output "github_actions_policy_arn" {
+  description = "Policy to attach to the IAM user used by GitHub Actions."
+  value       = aws_iam_policy.github_actions.arn
 }
 

@@ -98,14 +98,21 @@ terraform output -raw ec2_public_ip
 
 ## 6. Run CI and CD
 
-From the project directory, start the workflow on this branch:
+Push a commit to the SSH branch:
+
+```bash
+git push origin ssh-deployment
+```
+
+CI starts automatically on every push to `ssh-deployment`. The reusable CD
+workflow starts after CI succeeds. These SSH workflows do not run for pull
+requests or changes to `main`.
+
+You can also start CI manually:
 
 ```bash
 gh workflow run ci.yml --ref ssh-deployment
 ```
-
-The reusable CD workflow starts automatically after CI succeeds. These SSH
-workflows do not run for pull requests or changes to `main`.
 
 ## 7. Verify the Application
 

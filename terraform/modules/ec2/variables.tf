@@ -23,16 +23,6 @@ variable "ecr_repository_arn" {
   type        = string
 }
 
-variable "ssh_public_key" {
-  description = "Public SSH key installed on the EC2 instance."
-  type        = string
-}
-
-variable "ssh_allowed_cidr" {
-  description = "IPv4 CIDR allowed to connect to the instance over SSH."
-  type        = string
-}
-
 variable "user_data" {
   description = "Startup script for the EC2 instance."
   type        = string

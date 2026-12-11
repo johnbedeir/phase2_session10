@@ -33,7 +33,5 @@ module "ec2" {
   vpc_id             = data.aws_vpc.default.id
   subnet_id          = aws_subnet.fallback[0].id
   ecr_repository_arn = module.ecr.repository_arn
-  ssh_public_key     = var.ssh_public_key
-  ssh_allowed_cidr   = var.ssh_allowed_cidr
   user_data          = file("${path.module}/user_data.sh")
 }

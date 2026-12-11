@@ -1,14 +1,16 @@
-# Session 10: Deploy to EC2 with SSH
+# Session 10: Deploy to EC2 with SSM
 
-This branch uses GitHub-hosted runners for CI and SSH for deployment. Its
-workflows run only when manually started from the `ssh-deployment` branch.
-Do not merge this branch into `main`.
+This permanent branch uses GitHub-hosted runners for CI and AWS Systems Manager
+(SSM) for deployment. Its workflows run only on `ssm-deployment`. Do not merge
+this branch into `main`.
+
+SSM sends deployment commands to EC2 through AWS. No SSH key, SSH secret, or
+open port 22 is required.
 
 ## Prerequisites
 
 - Terraform 1.10 or newer
 - AWS CLI
-- GitHub CLI
 - Git
 - An AWS account with a default VPC
 
@@ -19,29 +21,7 @@ aws configure
 aws sts get-caller-identity
 ```
 
-## 2. Create the SSH Key
-
-```bash
-ssh-keygen \
-  -t ed25519 \
-  -f ~/.ssh/session10-deployment \
-  -N "" \
-  -C session10-deployment
-
-cat ~/.ssh/session10-deployment.pub
-```
-
-Copy the displayed public key.
-
-## 3. Configure and Apply Terraform
-
-Create `terraform/terraform.tfvars`:
-
-```hcl
-ssh_public_key = "PASTE_THE_PUBLIC_KEY_HERE"
-```
-
-Apply the infrastructure:
+## 2. Create the Infrastructure
 
 ```bash
 cd terraform
@@ -55,21 +35,20 @@ terraform output
 
 Enter `yes` when Terraform asks for approval.
 
-Terraform creates EC2, ECR, the SSH key pair, the CI IAM user, IAM permissions,
-and a security group. Port 22 is open because GitHub-hosted runner addresses
-can change.
+Terraform creates EC2, ECR, the CI IAM user, and the IAM permissions required
+for ECR and SSM.
 
-## 4. Create the CI Access Key
+## 3. Create the CI Access Key
 
 In the AWS console:
 
 1. Open **IAM > Users**.
-2. Open the `session10-github-actions` user created by Terraform.
+2. Open `session10-github-actions`.
 3. Open **Security credentials**.
 4. Create an access key.
 5. Copy the access key ID and secret access key.
 
-## 5. Configure the GitHub Branch
+## 4. Configure GitHub
 
 Open **GitHub > Settings > Secrets and variables > Actions**.
 
@@ -77,56 +56,48 @@ Add these repository secrets:
 
 - `AWS_ACCESS_KEY_ID`
 - `AWS_SECRET_ACCESS_KEY`
-- `EC2_SSH_PRIVATE_KEY`
-
-Display the private key and copy its complete contents into
-`EC2_SSH_PRIVATE_KEY`:
-
-```bash
-cat ~/.ssh/session10-deployment
-```
 
 Add this repository variable:
 
-- `EC2_HOST`
+- `EC2_INSTANCE_ID`
 
-Get its value:
+Get the variable's value:
 
 ```bash
-terraform output -raw ec2_public_ip
+terraform output -raw ec2_instance_id
 ```
 
-## 6. Run CI and CD
+## 5. Run CI and CD
 
-Push a commit to the SSH branch:
+Push this permanent branch:
 
 ```bash
-git push origin ssh-deployment
+git push -u origin ssm-deployment
 ```
 
-CI starts automatically on every push to `ssh-deployment`. The reusable CD
-workflow starts after CI succeeds. These SSH workflows do not run for pull
-requests or changes to `main`.
+Every push to `ssm-deployment` runs the tests, builds and pushes the image to
+ECR, then sends the deployment command to EC2 through SSM. These workflows do
+not run for pull requests or changes to `main`.
 
-You can also start CI manually:
+## 6. Open the Application
+
+Get the URL:
 
 ```bash
-gh workflow run ci.yml --ref ssh-deployment
+terraform output -raw application_url
 ```
 
-## 7. Verify the Application
+Open that URL in a browser. The page displays:
 
-```bash
-APPLICATION_URL="$(terraform output -raw application_url)"
-curl "$APPLICATION_URL/"
-curl "$APPLICATION_URL/health"
+```text
+Hello from Session 10! This application was deployed to EC2 using SSM.
 ```
 
 ## Destroy the Infrastructure
 
-Delete the IAM user's manually created access key. Then run:
-
 ```bash
 terraform destroy
 ```
+
+Terraform also deletes the CI IAM user's access key.
 

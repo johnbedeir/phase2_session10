@@ -12,7 +12,7 @@ def create_app():
     @app.get("/")
     def index():
         return jsonify(
-            message="Hello from Session 10! This application was deployed to EC2 using SSH.",
+            message="Hello from Session 10! This application was deployed to EC2 using SSM.",
             version=os.getenv("APP_VERSION", "development"),
         )
 

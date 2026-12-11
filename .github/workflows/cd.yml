@@ -1,13 +1,12 @@
-name: Application CD
+name: SSH Deployment CD
 
 on:
-  workflow_run:
-    workflows:
-      - Application CI
-    types:
-      - completed
-    branches:
-      - main
+  workflow_call:
+    inputs:
+      deploy_sha:
+        description: Git commit whose image should be deployed
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -18,42 +17,43 @@ env:
 
 jobs:
   deploy:
-    name: Deploy directly on EC2
-    if: github.event.workflow_run.conclusion == 'success'
-    runs-on: [self-hosted, linux, x64, session10]
+    name: Deploy to EC2 over SSH
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Log in to ECR
-        run: |
-          ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
-          REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-          aws ecr get-login-password --region "$AWS_REGION" \
-            | docker login --username AWS --password-stdin "$REGISTRY"
-
-      - name: Pull and run the image
+      - name: Deploy application
+        uses: appleboy/ssh-action@v1
         env:
-          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
-          IMAGE="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:sha-${DEPLOY_SHA}"
+          DEPLOY_SHA: ${{ inputs.deploy_sha }}
+        with:
+          host: ${{ vars.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          envs: AWS_REGION,ECR_REPOSITORY,DEPLOY_SHA
+          script: |
+            set -e
+            ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+            REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+            IMAGE="${REGISTRY}/${ECR_REPOSITORY}:sha-${DEPLOY_SHA}"
 
-          docker pull "$IMAGE"
-          docker rm --force session10-app || true
-          docker run \
-            --detach \
-            --name session10-app \
-            --restart unless-stopped \
-            --publish 80:8000 \
-            "$IMAGE"
+            aws ecr get-login-password --region "$AWS_REGION" \
+              | docker login --username AWS --password-stdin "$REGISTRY"
 
-      - name: Verify the application
-        run: |
-          for attempt in {1..12}; do
-            if curl --fail --silent http://localhost/health; then
-              exit 0
-            fi
-            sleep 5
-          done
+            docker pull "$IMAGE"
+            docker rm --force session10-app || true
+            docker run \
+              --detach \
+              --name session10-app \
+              --restart unless-stopped \
+              --publish 80:8000 \
+              "$IMAGE"
 
-          docker logs session10-app
-          exit 1
+            for attempt in {1..12}; do
+              if curl --fail --silent http://localhost/health; then
+                exit 0
+              fi
+              sleep 5
+            done
+
+            docker logs session10-app
+            exit 1

@@ -69,10 +69,11 @@ terraform output -raw ec2_instance_id
 
 ## 5. Run CI and CD
 
-Push this permanent branch:
+After configuring AWS and GitHub, create an empty commit to start the workflow:
 
 ```bash
-git push -u origin ssm-deployment
+git commit --allow-empty -m "Run SSM deployment"
+git push
 ```
 
 Every push to `ssm-deployment` runs the tests, builds and pushes the image to

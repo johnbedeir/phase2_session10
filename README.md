@@ -55,19 +55,19 @@ terraform output
 
 Enter `yes` when Terraform asks for approval.
 
-Terraform creates EC2, ECR, the SSH key pair, IAM permissions, and a security
-group. Port 22 is open because GitHub-hosted runner addresses can change.
+Terraform creates EC2, ECR, the SSH key pair, the CI IAM user, IAM permissions,
+and a security group. Port 22 is open because GitHub-hosted runner addresses
+can change.
 
-## 4. Create the CI IAM User
+## 4. Create the CI Access Key
 
 In the AWS console:
 
 1. Open **IAM > Users**.
-2. Create `session10-github-actions`.
-3. Attach the `session10-github-actions` policy created by Terraform.
-4. Open **Security credentials**.
-5. Create an access key.
-6. Copy the access key ID and secret access key.
+2. Open the `session10-github-actions` user created by Terraform.
+3. Open **Security credentials**.
+4. Create an access key.
+5. Copy the access key ID and secret access key.
 
 ## 5. Configure the GitHub Branch
 
@@ -117,8 +117,7 @@ curl "$APPLICATION_URL/health"
 
 ## Destroy the Infrastructure
 
-Delete the IAM user's access key, detach the policy, and delete the IAM user.
-Then run:
+Delete the IAM user's manually created access key. Then run:
 
 ```bash
 terraform destroy

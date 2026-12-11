@@ -1,9 +1,9 @@
-name: SSH Deployment CI
+name: SSM Deployment CI
 
 on:
   push:
     branches:
-      - ssh-deployment
+      - ssm-deployment
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ env:
 jobs:
   test:
     name: Test application
-    if: github.ref == 'refs/heads/ssh-deployment'
+    if: github.ref == 'refs/heads/ssm-deployment'
     runs-on: ubuntu-latest
 
     steps:
@@ -39,7 +39,7 @@ jobs:
   publish:
     name: Build and push image to ECR
     needs: test
-    if: github.ref == 'refs/heads/ssh-deployment'
+    if: github.ref == 'refs/heads/ssm-deployment'
     runs-on: ubuntu-latest
 
     steps:
@@ -75,9 +75,9 @@ jobs:
             APP_VERSION=sha-${{ github.sha }}
 
   deploy:
-    name: Run SSH deployment
+    name: Run SSM deployment
     needs: publish
-    if: github.ref == 'refs/heads/ssh-deployment'
+    if: github.ref == 'refs/heads/ssm-deployment'
     uses: ./.github/workflows/cd.yml
     with:
       deploy_sha: ${{ github.sha }}

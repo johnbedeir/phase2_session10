@@ -8,6 +8,7 @@ Do not merge this branch into `main`.
 
 - Terraform 1.10 or newer
 - AWS CLI
+- GitHub CLI
 - Git
 - An AWS account with a default VPC
 
@@ -97,16 +98,14 @@ terraform output -raw ec2_public_ip
 
 ## 6. Run CI and CD
 
-1. Open **GitHub > Actions > SSH Deployment CI**.
-2. Select **Run workflow**.
-3. Choose the `ssh-deployment` branch.
-4. Select **Run workflow**.
+From the project directory, start the workflow on this branch:
 
-CI runs tests on a GitHub-hosted VM, builds the image, and pushes it to ECR.
-After CI succeeds, CD connects to EC2 with SSH, pulls the image, and starts the
-container.
+```bash
+gh workflow run ci.yml --ref ssh-deployment
+```
 
-The workflows do not run for pull requests or changes to `main`.
+The reusable CD workflow starts automatically after CI succeeds. These SSH
+workflows do not run for pull requests or changes to `main`.
 
 ## 7. Verify the Application
 

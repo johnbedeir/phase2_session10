@@ -15,14 +15,3 @@ variable "instance_type" {
   type        = string
   default     = "t3.micro"
 }
-
-variable "ssh_public_key" {
-  description = "Public SSH key installed on the EC2 instance."
-  type        = string
-}
-
-variable "ssh_allowed_cidr" {
-  description = "IPv4 CIDR allowed to connect to EC2 over SSH."
-  type        = string
-  default     = "0.0.0.0/0"
-}

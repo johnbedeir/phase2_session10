@@ -29,7 +29,12 @@ output "application_url" {
 }
 
 output "github_actions_policy_arn" {
-  description = "Policy to attach to the IAM user used by GitHub Actions."
+  description = "Policy attached to the IAM user used by GitHub Actions."
   value       = aws_iam_policy.github_actions.arn
+}
+
+output "github_actions_user_name" {
+  description = "IAM user for GitHub Actions CI credentials."
+  value       = aws_iam_user.github_actions.name
 }
 

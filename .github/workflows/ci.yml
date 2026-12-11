@@ -1,6 +1,9 @@
 name: SSH Deployment CI
 
 on:
+  push:
+    branches:
+      - ssh-deployment
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,50 @@
+name: Application CD
+
+on:
+  workflow_run:
+    workflows:
+      - Application CI
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: session10-app
+
+jobs:
+  deploy:
+    name: Deploy directly on EC2
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: [self-hosted, linux, x64, session10]
+
+    steps:
+      - name: Log in to ECR
+        run: |
+          ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+          REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          aws ecr get-login-password --region "$AWS_REGION" \
+            | docker login --username AWS --password-stdin "$REGISTRY"
+
+      - name: Pull and run the image
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+          IMAGE="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:sha-${DEPLOY_SHA}"
+
+          docker pull "$IMAGE"
+          docker rm --force session10-app || true
+          docker run \
+            --detach \
+            --name session10-app \
+            --restart unless-stopped \
+            --publish 80:8000 \
+            "$IMAGE"
+
+      - name: Verify the application
+        run: curl --fail --retry 5 --retry-delay 3 http://localhost/health

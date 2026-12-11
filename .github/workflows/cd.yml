@@ -47,4 +47,13 @@ jobs:
             "$IMAGE"
 
       - name: Verify the application
-        run: curl --fail --retry 5 --retry-delay 3 http://localhost/health
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent http://localhost/health; then
+              exit 0
+            fi
+            sleep 5
+          done
+
+          docker logs session10-app
+          exit 1
